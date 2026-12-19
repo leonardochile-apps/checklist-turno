@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Checklist del turno</title>
+<meta name="claude:search" content="Checklist diario para el supervisor de Ropería en el celular. Se marcan las tareas de inicio de jornada, las del día y las propias de cada día de la semana, y se registran las llegadas y salidas del furgón paso a paso. Incluye una pestaña de referencia con responsabilidades y documentos de seguridad. Parecido a una app de lista de tareas o de rondas de turno.">
+<meta name="theme-color" content="#14325E">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<style>
+:root{color-scheme:light dark;--navy:#14325E;--sky:#3A83CB;--bg:light-dark(#F3F6FA,#0B1626);--card:light-dark(#FFFFFF,#12233B);--ink:light-dark(#14325E,#E6EEF8);--soft:light-dark(#4B5B70,#A9BBD1);--line:light-dark(#D6DFEA,#24395A);--ok:light-dark(#1E7B34,#5BD27A);--okbg:light-dark(#E3F4E7,#123622);--warnbg:light-dark(#FFF4C7,#3A3110);--warn:light-dark(#7A5D00,#FFD84D)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+header{background:var(--navy);color:#fff;padding:16px 16px 14px}
+.top{display:flex;align-items:center;gap:12px;max-width:720px;margin:0 auto}
+.top img{width:44px;height:44px;border-radius:10px;background:#fff;padding:4px;object-fit:contain}
+h1{font-size:22px;line-height:1.1;margin:0}
+.sub{font-size:14px;opacity:.85;margin-top:2px}
+.prog{max-width:720px;margin:12px auto 0}
+.bar{height:10px;border-radius:5px;background:rgba(255,255,255,.22);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:#7FD1FF;transition:width .3s}
+.prog p{margin:6px 0 0;font-size:14px}
+nav{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line)}
+nav div{display:flex;max-width:720px;margin:0 auto}
+nav button{flex:1;min-height:48px;border:0;background:none;color:var(--soft);font:600 15px system-ui,sans-serif;border-bottom:3px solid transparent;cursor:pointer}
+nav button[aria-selected=true]{color:var(--ink);border-color:var(--sky)}
+main{max-width:720px;margin:0 auto;padding:12px 12px 40px}
+h2{font-size:17px;margin:22px 4px 8px}
+h2 small{font-weight:400;color:var(--soft);font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.item{display:flex;gap:12px;padding:12px 14px;border-top:1px solid var(--line);align-items:flex-start}
+.item:first-child{border-top:0}
+.item input{width:26px;height:26px;margin:1px 0 0;flex:none;accent-color:var(--ok);cursor:pointer}
+.item label{flex:1;cursor:pointer}
+.item b{display:block;font-weight:600}
+.item span{display:block;color:var(--soft);font-size:14px;margin-top:2px}
+.item.done b{text-decoration:line-through;color:var(--soft)}
+.tag{display:inline-block;font-size:12px;font-weight:600;background:var(--warnbg);color:var(--warn);border-radius:6px;padding:1px 7px;margin-left:6px;vertical-align:1px}
+.ev{background:var(--card);border:1px solid var(--line);border-radius:14px;margin-bottom:10px;overflow:hidden}
+.ev header{background:none;color:var(--ink);display:flex;justify-content:space-between;align-items:center;padding:12px 14px;gap:8px}
+.ev header b{font-size:16px}
+.count{font-size:13px;color:var(--ok);background:var(--okbg);border-radius:20px;padding:2px 10px;white-space:nowrap}
+.ev .foot{padding:10px 14px 14px;display:flex;gap:8px;flex-wrap:wrap}
+.btn{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 15px system-ui,sans-serif;padding:0 16px;cursor:pointer}
+.btn.main{background:var(--navy);border-color:var(--navy);color:#fff}
+.btn:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+.row{display:flex;gap:10px;align-items:center;padding:12px 14px;flex-wrap:wrap}
+.row input[type=url]{flex:1 1 220px;min-height:44px;font-size:16px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--bg);color:var(--ink)}
+.switch{display:flex;gap:12px;align-items:center;padding:14px;cursor:pointer}
+.switch input{width:24px;height:24px;accent-color:var(--sky)}
+a.form{color:var(--sky);font-weight:600}
+.ref p,.ref li{font-size:15px}
+.ref ol,.ref ul{margin:0;padding:12px 16px 12px 34px}
+.ref li{margin:4px 0}
+.ref .note{color:var(--soft);font-size:13px;padding:0 14px 12px;margin:0}
+.box{border:2px solid var(--navy)}
+:root[data-theme=dark] .box{border-color:var(--sky)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .box{border-color:var(--sky)}}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td,th{text-align:left;padding:8px 14px;border-top:1px solid var(--line);vertical-align:top}
+th{color:var(--soft);font-weight:600;border-top:0}
+.dlg{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:20px;z-index:5}
+.dlg[hidden]{display:none}
+.dlg div{background:var(--card);color:var(--ink);border-radius:14px;padding:18px;max-width:360px;width:100%}
+.dlg p{margin:0 0 14px}
+.dlg .foot{display:flex;gap:8px;justify-content:flex-end}
+.done-msg{text-align:center;color:var(--ok);font-weight:600;padding:8px}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <img src="icons/logo.png" alt="Le Grand Chic">
+    <div><h1>Checklist del turno</h1><div class="sub" id="fecha">Ropería Pampa Lina</div></div>
+  </div>
+  <div class="prog"><div class="bar"><i id="barra"></i></div><p id="avance">Cargando…</p></div>
+</header>
+<nav><div role="tablist">
+  <button role="tab" id="t-hoy" aria-selected="true">Hoy</button>
+  <button role="tab" id="t-furgon" aria-selected="false">Furgón y eventos</button>
+  <button role="tab" id="t-ref" aria-selected="false">Referencia</button>
+</div></nav>
+<main>
+  <section id="v-hoy"></section>
+  <section id="v-furgon" hidden></section>
+  <section id="v-ref" hidden class="ref"></section>
+</main>
+<div class="dlg" id="dlg" hidden><div role="dialog" aria-modal="true" aria-labelledby="dlg-t"><p id="dlg-t">¿Desmarcar todas las tareas de hoy?</p><div class="foot"><button class="btn" id="dlg-no">Cancelar</button><button class="btn main" id="dlg-si">Desmarcar</button></div></div></div>
+
+<script>
+{
+const DIAS=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
+
+const BASE=[
+ {t:'Inicio de jornada',items:[
+  {id:'log',t:'Revisar la programación del furgón o camión',d:'Habla con los choferes y define la primera tarea del día.'},
+  {id:'epp',t:'Revisión visual de EPP',d:'Pregunta al azar por su estado y gestiona los cambios.'},
+  {id:'mail',t:'Revisar y responder correos',d:'Pedidos de bolsas, consultas y otros.'},
+  {id:'puertas',t:'Abrir las puertas'},
+  {id:'charla',t:'Charla de seguridad de 5 minutos y planificación',d:'Qué hay que hacer, qué quedó pendiente y cómo nos mantenemos seguros.'},
+  {id:'rg',t:'REGISTRO GRUPAL de la charla firmado y escaneado',d:'Guárdalo en la carpeta de la semana: {W}.'},
+  {id:'ert',t:'Evaluación de calidad ERT 2.0',d:'Ir y ver. Confirma los controles críticos y registra al menos una brecha real. En el formulario solo se marcan casillas.',ert:true}
+ ]},
+ {t:'Durante el día',items:[
+  {id:'dig',t:'DIGITACION de las boletas de los operarios'},
+  {id:'recl',t:'Revisar el estado de los reclamos',d:'Todo reclamo lleva la boleta de uso y el reclamo escrito y firmado a mano por el usuario.'},
+  {id:'req',t:'Informar los requerimientos de los operarios',d:'Al administrador de contrato o, si no está, a su reemplazo.'},
+  {id:'seg',t:'Repasar seguridad con el equipo',d:'Reglas cardinales, nuevos comportamientos y trabajo seguro.'},
+  {id:'ctrl',t:'CONTROL DE DESPACHO al día',d:'Salidas y llegadas de sábanas anotadas.'}
+ ]}
+];
+
+const SEMANA={
+ 1:[{id:'w-carpeta',t:'Crear la carpeta de la semana {W}',d:'Para los registros grupales escaneados.'},
+    {id:'w-sabanas',t:'Enviar la SOLICITUD DE CAMBIO DE SÁBANAS',d:'Al correo de hotelería.'},
+    {id:'w-insumos',t:'Pedir los insumos de la semana',d:'Al administrador de contrato.'}],
+ 4:[{id:'w-inicio',t:'Reunión de inicio de residencia, 18:00 a 19:00',d:'Auditorio de administración. Asistencia obligatoria. Bus 4B de las 16:30 (llega 17:00); el de las 17:30 llega justo a las 18:00.'}],
+ 0:[{id:'w-cierre',t:'Reunión de cierre de residencia, 18:00 a 19:00',d:'Auditorio de administración. Asistencia obligatoria. Bus 4B de las 16:30 (llega 17:00).'}]
+};
+const PAMPA={id:'w-pu',t:'Visita a Pampa Unión',d:'Firmar ERT e IS, preguntar si les falta algo y recoger requerimientos. Bus 6B desde Pampa Lina a las :15; vuelve con el 6A.'};
+const CAMBIO={id:'cambio',t:'Enviar el cambio de turno por correo',d:'Al administrador de contrato, con copia a quien corresponda: actividades realizadas, cargos perdidos, prendas faltantes y otros detalles.'};
+
+const EVENTOS=[
+ {id:'llega',t:'Llega el furgón',s:['Revisar los documentos del chofer, firmar y escanear','Guardar como "fecha tipo NOMBRE" (ej. 19-12-2026 planilla CESAR)','ERT, planificación e IS de interacción firmados antes de descargar','Evaluación ERT al furgón (ir y ver)','Guía de despacho si corresponde (búscala como GD2026)']},
+ {id:'sale',t:'Sale el furgón',s:['Enviar planilla de cargos y trazabilidad de retorno a los correos de planta y supervisores','Si lleva sábanas: copia de la guía y copia de Facilities-Sodexo','Anotar la salida de sábanas en CONTROL DE DESPACHO']},
+ {id:'sabanas',t:'Llegan sábanas',s:['Guía de llegada firmada por el supervisor de Facilities-Sodexo','Anotar la llegada en CONTROL DE DESPACHO']},
+ {id:'facility',t:'Bajada a Facility',s:['Evaluación de calidad','Revisión de EPP','Asegurar la seguridad de los trabajadores']},
+ {id:'difusion',t:'Difusión, charla o informativo',s:['REGISTRO GRUPAL firmado por todos los presentes y oyentes, sin excepción']},
+ {id:'reclamo',t:'Ingreso de un reclamo',s:['Boleta de uso adjunta','Reclamo escrito y firmado a mano por el usuario','Ingresado al sistema']}
+];
+
+const KEY='lgc-checklist-v1', KERT='lgc-checklist-ert';
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hoyISO=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const semana=d=>{const t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));const n=t.getUTCDay()||7;t.setUTCDate(t.getUTCDate()+4-n);const y=new Date(Date.UTC(t.getUTCFullYear(),0,1));return 'W'+Math.ceil(((t-y)/864e5+1)/7)};
+const leer=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
+const guardar=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+
+let st=leer(KEY);
+const nuevo=()=>({fecha:hoyISO(),done:{},steps:{},counts:{},ultimo:false});
+if(!st||st.fecha!==hoyISO())st=Object.assign(nuevo(),st&&st.ultimo&&st.fecha===hoyISO()?{ultimo:true}:{});
+let ert='';try{ert=localStorage.getItem(KERT)||''}catch(e){}
+let vista='hoy';
+
+const ahora=new Date(), dia=ahora.getDay(), W=semana(ahora);
+const txt=s=>s.replace('{W}',W);
+
+function tareasHoy(){
+  const extra=[...(SEMANA[dia]||[])];
+  if([4,5,6,0].includes(dia))extra.push(PAMPA);
+  if(st.ultimo)extra.push(CAMBIO);
+  return [{t:'Hoy, '+DIAS[dia],items:extra,dia:true},...BASE];
+}
+
+function item(it){
+  const on=!!st.done[it.id];
+  let d=it.d?txt(it.d):'';
+  let link='';
+  if(it.ert)link=ert?' <a class="form" href="'+esc(ert)+'" target="_blank" rel="noopener">Abrir formulario ERT</a>':' <span class="tag">Agrega el enlace del formulario en Referencia</span>';
+  return '<div class="item'+(on?' done':'')+'"><input type="checkbox" id="c-'+it.id+'" data-id="'+it.id+'"'+(on?' checked':'')+'><label for="c-'+it.id+'"><b>'+esc(txt(it.t))+'</b>'+(d||link?'<span>'+esc(d)+link+'</span>':'')+'</label></div>';
+}
+
+function pintarHoy(){
+  const secs=tareasHoy();
+  let h=secs.map(s=>s.items.length?'<h2>'+esc(s.t)+(s.dia?' <small>· semana '+W+'</small>':'')+'</h2><div class="card">'+s.items.map(item).join('')+'</div>':'').join('');
+  h+='<h2>Turno</h2><div class="card"><label class="switch"><input type="checkbox" id="ultimo"'+(st.ultimo?' checked':'')+'> Hoy es mi último día de turno</label></div>';
+  h+='<div class="row" style="justify-content:center;padding-top:22px"><button class="btn" id="reset">Desmarcar todo el día</button></div>';
+  $('v-hoy').innerHTML=h;
+}
+
+function pintarFurgon(){
+  $('v-furgon').innerHTML='<h2>Cada vez que pase <small>· marca los pasos y registra</small></h2>'+EVENTOS.map(e=>{
+    const ss=st.steps[e.id]||{}, n=st.counts[e.id]||0, todos=e.s.every((x,i)=>ss[i]);
+    return '<div class="ev"><header><b>'+esc(e.t)+'</b>'+(n?'<span class="count">Hoy: '+n+(n===1?' vez':' veces')+'</span>':'')+'</header>'+
+      e.s.map((x,i)=>'<div class="item'+(ss[i]?' done':'')+'"><input type="checkbox" id="s-'+e.id+i+'" data-ev="'+e.id+'" data-i="'+i+'"'+(ss[i]?' checked':'')+'><label for="s-'+e.id+i+'"><b>'+esc(x)+'</b></label></div>').join('')+
+      '<div class="foot"><button class="btn main" data-reg="'+e.id+'"'+(todos?'':' disabled')+'>Listo, registrar</button></div></div>';
+  }).join('');
+}
+
+function pintarRef(){
+  $('v-ref').innerHTML=
+  '<h2>Responsabilidades del supervisor</h2><div class="card box"><ol>'+
+  ['Promover un ambiente laboral respetuoso, brindando apoyo oportuno a los trabajadores ante situaciones de conflicto o estrés laboral, velando por conductas respetuosas y trato digno.','Dar a conocer a los trabajadores el procedimiento.','Hacer cumplir las normas de Lavandería Le Grand Chic y del Cliente, y los peligros o riesgos a los que se exponen.','Coordinar los recursos facilitados por el Administrador de Contrato.','Verificar la documentación de control crítico (Accidente en Ruta / Impacto Vehículo Liviano, Equipo Móvil a Persona).','Planificar y cumplir el cronograma de actividades.','Reportar al Administrador de Contrato los requerimientos, desviaciones o gestiones del cambio necesarios.'].map(x=>'<li>'+esc(x)+'</li>').join('')+
+  '</ol><p class="note">PR-OP-30, versión 12, punto 5.2 Supervisor Faena.</p></div>'+
+  '<h2>Antes de cada descarga y carga</h2><div class="card"><ol>'+
+  ['El operario prepara la ERT, la planificación y el IS de interacción vehículo y persona.','El responsable del área los revisa y firma; el supervisor los revisa.','El supervisor revisa EPP, materiales y equipos.','Si algo no está bien, se detiene la operación y se informa.','Con todo firmado, el operario autoriza al conductor a estacionar (radio Handy o paleta PARE/SIGA).'].map(x=>'<li>'+esc(x)+'</li>').join('')+'</ol></div>'+
+  '<h2>Documentos de seguridad</h2><div class="card"><ul>'+
+  ['ERT 2.0: antes de cada tarea, en el formulario ERT.','IS Impacto vehículo liviano, equipo móvil a persona: antes de cada carga y descarga.','IS Accidente en ruta: el supervisor verifica que esté al día.','Registro de descarga y carga de vehículos: en cada operación.','Check list de carros y de radios Handy: antes de usarlos.','Check List Flota: el conductor lo entrega al volver de su ruta.'].map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></div>'+
+  '<h2>Buses</h2><div class="card"><table><tr><th>Para</th><th>Bus</th></tr>'+
+  [['Reuniones de residencia (18:00)','4B de Pampa Lina a las 16:30, llega a Administración 17:00. Vuelta: 4A pasa por Administración 19:45.'],['Pampa Unión','6B de Pampa Lina a las 7:15, 8:15, 10:15, 11:15, 13:15, 14:15, 15:15, 17:15, 18:15 o 19:15 (15 min). Vuelta: 6A desde Pampa Unión a las :15.']].map(r=>'<tr><td>'+esc(r[0])+'</td><td>'+esc(r[1])+'</td></tr>').join('')+
+  '</table><p class="note">Horarios de diciembre de 2026; revisa que sigan vigentes.</p></div>'+
+  '<h2>Enlace del formulario ERT</h2><div class="card"><div class="row"><input type="url" id="ert-url" placeholder="Pega aquí el enlace del formulario" value="'+esc(ert)+'"><button class="btn main" id="ert-save">Guardar</button></div><p class="note" id="ert-msg">Se guarda solo en este teléfono.</p></div>';
+}
+
+function avance(){
+  const ids=tareasHoy().flatMap(s=>s.items.map(i=>i.id));
+  const n=ids.filter(i=>st.done[i]).length, t=ids.length;
+  $('barra').style.width=(t?n/t*100:0)+'%';
+  $('avance').textContent=n===t?'Todo listo por hoy: '+n+' de '+t+' tareas.':n+' de '+t+' tareas hechas';
+}
+
+function todo(){pintarHoy();pintarFurgon();pintarRef();avance()}
+
+$('fecha').textContent='Ropería Pampa Lina · '+DIAS[dia]+' '+ahora.getDate()+'/'+(ahora.getMonth()+1)+' · '+W;
+
+document.addEventListener('change',e=>{
+  const x=e.target;
+  if(x.dataset.id){st.done[x.dataset.id]=x.checked;x.closest('.item').classList.toggle('done',x.checked);avance();guardar()}
+  else if(x.dataset.ev){const s=st.steps[x.dataset.ev]=st.steps[x.dataset.ev]||{};s[x.dataset.i]=x.checked;guardar();pintarFurgon()}
+  else if(x.id==='ultimo'){st.ultimo=x.checked;guardar();pintarHoy();avance()}
+});
+document.addEventListener('click',e=>{
+  const x=e.target;
+  if(x.dataset.reg){const id=x.dataset.reg;st.counts[id]=(st.counts[id]||0)+1;st.steps[id]={};guardar();pintarFurgon()}
+  else if(x.id==='reset'){$('dlg').hidden=false;$('dlg-no').focus()}
+  else if(x.id==='dlg-no'){$('dlg').hidden=true}
+  else if(x.id==='dlg-si'){st=Object.assign(nuevo(),{ultimo:st.ultimo});guardar();$('dlg').hidden=true;todo()}
+  else if(x.id==='ert-save'){
+    const v=$('ert-url').value.trim();
+    if(v&&!/^https:\/\//i.test(v)){$('ert-msg').textContent='El enlace debe empezar con https://';return}
+    ert=v;try{localStorage.setItem(KERT,v)}catch(err){}
+    $('ert-msg').textContent=v?'Guardado en este teléfono.':'Enlace borrado.';pintarHoy();avance();
+  }
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$('dlg').hidden=true});
+
+const tabs=['hoy','furgon','ref'];
+function ver(v){vista=v;tabs.forEach(t=>{$('t-'+t).setAttribute('aria-selected',t===v);$('v-'+t).hidden=t!==v});window.scrollTo(0,0)}
+tabs.forEach(t=>$('t-'+t).onclick=()=>ver(t));
+
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&st.fecha!==hoyISO()){location.reload()}});
+
+const h=window.claude&&window.claude.hot;
+if(h){h.snapshot(()=>({vista}));h.ready(d=>{if(d&&d.vista)ver(d.vista)})}
+
+todo();
+
+if('serviceWorker' in navigator&&!window.claude){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+}
+</script>
+</body>
+</html>

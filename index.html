@@ -67,6 +67,14 @@ th{color:var(--soft);font-weight:600;border-top:0}
 .dlg div{background:var(--card);color:var(--ink);border-radius:14px;padding:18px;max-width:360px;width:100%}
 .dlg p{margin:0 0 14px}
 .dlg .foot{display:flex;gap:8px;justify-content:flex-end}
+.add{width:100%;min-height:48px;margin:14px 0 0;border:2px dashed var(--sky);background:none;color:var(--ink);border-radius:14px;font:600 16px system-ui,sans-serif;cursor:pointer}
+.own{flex:none;min-height:36px;border:1px solid var(--line);background:var(--card);color:var(--soft);border-radius:8px;font:500 13px system-ui,sans-serif;padding:0 10px;cursor:pointer}
+.fld{display:block;margin:0 0 12px}
+.fld span{display:block;font-size:14px;font-weight:600;margin-bottom:4px}
+.fld input,.fld select{width:100%;min-height:44px;font-size:16px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--bg);color:var(--ink)}
+.chk{display:flex;gap:10px;align-items:center;margin:0 0 14px;font-size:15px;cursor:pointer}
+.chk input{width:22px;height:22px;accent-color:var(--sky)}
+.err{color:light-dark(#B3261E,#FF8A80);font-size:14px;margin:-6px 0 10px}
 .done-msg{text-align:center;color:var(--ok);font-weight:600;padding:8px}
 @media(prefers-reduced-motion:reduce){.bar i{transition:none}}
 </style>
@@ -89,6 +97,13 @@ th{color:var(--soft);font-weight:600;border-top:0}
   <section id="v-furgon" hidden></section>
   <section id="v-ref" hidden class="ref"></section>
 </main>
+<div class="dlg" id="dadd" hidden><div role="dialog" aria-modal="true" aria-labelledby="dadd-t"><p id="dadd-t"><b>Agregar tarea</b></p>
+<form id="fadd"><label class="fld"><span>Tarea</span><input type="text" id="ntxt" maxlength="200" autocomplete="off" placeholder="Ej.: Llamar a planta por el retorno"></label>
+<label class="fld"><span>Sección</span><select id="nsec"><option value="mis">Mis tareas</option><option value="dia">Hoy (sección del día)</option><option value="0">Inicio de jornada</option><option value="1">Durante el día</option></select></label>
+<label class="chk"><input type="checkbox" id="nhoy"> Solo para hoy</label>
+<p class="err" id="nerr" hidden>Escribe la tarea.</p>
+<div class="foot"><button type="button" class="btn" id="ncan">Cancelar</button><button type="submit" class="btn main">Agregar</button></div></form></div></div>
+<div class="dlg" id="ddel" hidden><div role="dialog" aria-modal="true" aria-labelledby="ddel-t"><p id="ddel-t">¿Quitar esta tarea?</p><div class="foot"><button class="btn" id="ddel-no">Cancelar</button><button class="btn main" id="ddel-si">Quitar</button></div></div></div>
 <div class="dlg" id="dlg" hidden><div role="dialog" aria-modal="true" aria-labelledby="dlg-t"><p id="dlg-t">¿Desmarcar todas las tareas de hoy?</p><div class="foot"><button class="btn" id="dlg-no">Cancelar</button><button class="btn main" id="dlg-si">Desmarcar</button></div></div></div>
 
 <script>
@@ -144,6 +159,10 @@ const guardar=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
 let st=leer(KEY);
 const nuevo=()=>({fecha:hoyISO(),done:{},steps:{},counts:{},ultimo:false});
 if(!st||st.fecha!==hoyISO())st=Object.assign(nuevo(),st&&st.ultimo&&st.fecha===hoyISO()?{ultimo:true}:{});
+const KX='lgc-checklist-extra-v1';
+let X=leer(KX)||[];
+const guardarX=()=>{X=X.filter(x=>!x.dia||x.dia===hoyISO());try{localStorage.setItem(KX,JSON.stringify(X))}catch(e){}};
+guardarX();
 let ert='';try{ert=localStorage.getItem(KERT)||''}catch(e){}
 let vista='hoy';
 
@@ -154,7 +173,10 @@ function tareasHoy(){
   const extra=[...(SEMANA[dia]||[])];
   if([4,5,6,0].includes(dia))extra.push(PAMPA);
   if(st.ultimo)extra.push(CAMBIO);
-  return [{t:'Hoy, '+DIAS[dia],items:extra,dia:true},...BASE];
+  const secs=[{t:'Hoy, '+DIAS[dia],items:extra,dia:true},...BASE.map(s=>({t:s.t,items:s.items.slice()})),{t:'Mis tareas',items:[]}];
+  const pos={dia:0,'0':1,'1':2,mis:3};
+  X.forEach(x=>{const s=secs[pos[x.sec]??3];s.items.push({id:x.id,t:x.t,d:x.dia?'Agregada solo para hoy':'Agregada por ti',own:true})});
+  return secs;
 }
 
 function item(it){
@@ -162,13 +184,15 @@ function item(it){
   let d=it.d?txt(it.d):'';
   let link='';
   if(it.ert)link=ert?' <a class="form" href="'+esc(ert)+'" target="_blank" rel="noopener">Abrir formulario ERT</a>':' <span class="tag">Agrega el enlace del formulario en Referencia</span>';
-  return '<div class="item'+(on?' done':'')+'"><input type="checkbox" id="c-'+it.id+'" data-id="'+it.id+'"'+(on?' checked':'')+'><label for="c-'+it.id+'"><b>'+esc(txt(it.t))+'</b>'+(d||link?'<span>'+esc(d)+link+'</span>':'')+'</label></div>';
+  return '<div class="item'+(on?' done':'')+'"><input type="checkbox" id="c-'+it.id+'" data-id="'+it.id+'"'+(on?' checked':'')+'><label for="c-'+it.id+'"><b>'+esc(txt(it.t))+'</b>'+(d||link?'<span>'+esc(d)+link+'</span>':'')+'</label>'+(it.own?'<button class="own" data-del="'+esc(it.id)+'">Quitar</button>':'')+'</div>';
 }
 
 function pintarHoy(){
   const secs=tareasHoy();
-  let h=secs.map(s=>s.items.length?'<h2>'+esc(s.t)+(s.dia?' <small>· semana '+W+'</small>':'')+'</h2><div class="card">'+s.items.map(item).join('')+'</div>':'').join('');
+  let h='<button class="add" id="add">+ Agregar tarea</button>';
+  h+=secs.map(s=>s.items.length?'<h2>'+esc(s.t)+(s.dia?' <small>· semana '+W+'</small>':'')+'</h2><div class="card">'+s.items.map(item).join('')+'</div>':'').join('');
   h+='<h2>Turno</h2><div class="card"><label class="switch"><input type="checkbox" id="ultimo"'+(st.ultimo?' checked':'')+'> Hoy es mi último día de turno</label></div>';
+  h+='<p style="padding:8px 4px 0;margin:0;color:var(--soft);font-size:13px">Las tareas que agregues quedan solo en este teléfono, hasta que las quites.</p>';
   h+='<div class="row" style="justify-content:center;padding-top:22px"><button class="btn" id="reset">Desmarcar todo el día</button></div>';
   $('v-hoy').innerHTML=h;
 }
@@ -217,6 +241,11 @@ document.addEventListener('change',e=>{
 document.addEventListener('click',e=>{
   const x=e.target;
   if(x.dataset.reg){const id=x.dataset.reg;st.counts[id]=(st.counts[id]||0)+1;st.steps[id]={};guardar();pintarFurgon()}
+  else if(x.id==='add'){$('nerr').hidden=true;$('dadd').hidden=false;$('ntxt').focus()}
+  else if(x.id==='ncan'){cerrarAdd()}
+  else if(x.dataset.del){borrar=x.dataset.del;$('ddel').hidden=false;$('ddel-no').focus()}
+  else if(x.id==='ddel-no'){$('ddel').hidden=true;borrar=null}
+  else if(x.id==='ddel-si'){X=X.filter(t=>t.id!==borrar);delete st.done[borrar];guardarX();guardar();$('ddel').hidden=true;borrar=null;pintarHoy();avance()}
   else if(x.id==='reset'){$('dlg').hidden=false;$('dlg-no').focus()}
   else if(x.id==='dlg-no'){$('dlg').hidden=true}
   else if(x.id==='dlg-si'){st=Object.assign(nuevo(),{ultimo:st.ultimo});guardar();$('dlg').hidden=true;todo()}
@@ -227,7 +256,18 @@ document.addEventListener('click',e=>{
     $('ert-msg').textContent=v?'Guardado en este teléfono.':'Enlace borrado.';pintarHoy();avance();
   }
 });
-document.addEventListener('keydown',e=>{if(e.key==='Escape')$('dlg').hidden=true});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('dlg').hidden=true;$('ddel').hidden=true;cerrarAdd()}});
+let borrar=null;
+function cerrarAdd(){$('dadd').hidden=true;$('ntxt').value='';$('nhoy').checked=false;$('nsec').value='mis'}
+$('fadd').addEventListener('submit',e=>{
+  e.preventDefault();
+  const t=$('ntxt').value.trim();
+  if(!t){$('nerr').hidden=false;$('ntxt').focus();return}
+  const id='x'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  X.push({id,t,sec:$('nsec').value,dia:$('nhoy').checked?hoyISO():null});guardarX();
+  cerrarAdd();pintarHoy();avance();
+  const el=$('c-'+id);if(el)el.closest('.item').scrollIntoView({block:'center'});
+});
 
 const tabs=['hoy','furgon','ref'];
 function ver(v){vista=v;tabs.forEach(t=>{$('t-'+t).setAttribute('aria-selected',t===v);$('v-'+t).hidden=t!==v});window.scrollTo(0,0)}
@@ -236,7 +276,7 @@ tabs.forEach(t=>$('t-'+t).onclick=()=>ver(t));
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&st.fecha!==hoyISO()){location.reload()}});
 
 const h=window.claude&&window.claude.hot;
-if(h){h.snapshot(()=>({vista}));h.ready(d=>{if(d&&d.vista)ver(d.vista)})}
+if(h){h.snapshot(()=>({vista,borr:$('dadd').hidden?null:{t:$('ntxt').value,s:$('nsec').value,h:$('nhoy').checked}}));h.ready(d=>{if(d&&d.vista)ver(d.vista);if(d&&d.borr){$('dadd').hidden=false;$('ntxt').value=d.borr.t||'';$('nsec').value=d.borr.s||'mis';$('nhoy').checked=!!d.borr.h}})}
 
 todo();
 

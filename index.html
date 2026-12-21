@@ -75,6 +75,26 @@ th{color:var(--soft);font-weight:600;border-top:0}
 .chk{display:flex;gap:10px;align-items:center;margin:0 0 14px;font-size:15px;cursor:pointer}
 .chk input{width:22px;height:22px;accent-color:var(--sky)}
 .err{color:light-dark(#B3261E,#FF8A80);font-size:14px;margin:-6px 0 10px}
+.cnt{display:flex;align-items:center;gap:12px;padding:12px 14px;border-top:1px solid var(--line)}
+.cnt:first-child{border-top:0}
+.cnt .lb{flex:1}
+.cnt .lb b{display:block}
+.cnt .lb span{display:block;color:var(--soft);font-size:13px}
+.cnt .n{font:700 22px system-ui,sans-serif;min-width:2ch;text-align:center}
+.pm{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 22px system-ui,sans-serif;cursor:pointer;flex:none}
+.pm.mas{background:var(--navy);border-color:var(--navy);color:#fff}
+.tal{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px;min-height:20px}
+.tal svg{width:20px;height:20px;stroke:var(--ink);stroke-width:2.4;fill:none;stroke-linecap:round}
+.aviso{background:var(--warnbg);color:var(--warn);border-radius:12px;padding:10px 14px;margin:10px 0 0;font-size:14px;font-weight:600}
+.okmsg{background:var(--okbg);color:var(--ok);border-radius:12px;padding:10px 14px;margin:10px 0 0;font-size:14px;font-weight:600}
+.dsel{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0 0}
+.dsel input{min-height:44px;font-size:16px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--card);color:var(--ink)}
+.wk td,.wk th{text-align:center;padding:8px 6px}
+.wk td:first-child,.wk th:first-child{text-align:left;padding-left:14px}
+.wk tr.hoy td{font-weight:700}
+.wk tr.falta td:last-child{color:var(--warn);background:var(--warnbg)}
+.wk tfoot td{font-weight:700;border-top:2px solid var(--line)}
+.wkbar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px}
 .done-msg{text-align:center;color:var(--ok);font-weight:600;padding:8px}
 @media(prefers-reduced-motion:reduce){.bar i{transition:none}}
 </style>
@@ -90,11 +110,13 @@ th{color:var(--soft);font-weight:600;border-top:0}
 <nav><div role="tablist">
   <button role="tab" id="t-hoy" aria-selected="true">Hoy</button>
   <button role="tab" id="t-furgon" aria-selected="false">Furgón y eventos</button>
+  <button role="tab" id="t-ert" aria-selected="false">ERT</button>
   <button role="tab" id="t-ref" aria-selected="false">Referencia</button>
 </div></nav>
 <main>
   <section id="v-hoy"></section>
   <section id="v-furgon" hidden></section>
+  <section id="v-ert" hidden></section>
   <section id="v-ref" hidden class="ref"></section>
 </main>
 <div class="dlg" id="dadd" hidden><div role="dialog" aria-modal="true" aria-labelledby="dadd-t"><p id="dadd-t"><b>Agregar tarea</b></p>
@@ -228,7 +250,52 @@ function avance(){
   $('avance').textContent=n===t?'Todo listo por hoy: '+n+' de '+t+' tareas.':n+' de '+t+' tareas hechas';
 }
 
-function todo(){pintarHoy();pintarFurgon();pintarRef();avance()}
+const KE='lgc-ert-v1';
+let E=leer(KE)||{};
+const guardarE=()=>{try{localStorage.setItem(KE,JSON.stringify(E))}catch(e){}};
+let fERT=hoyISO();
+const CAMPOS=[['ert','ERT realizadas','Evaluaciones ERT del día'],['dig','Digital','ERT hechas en formato digital'],['pap','Papel','ERT hechas en papel'],['bre','Brechas encontradas','Mínimo una por cada ERT (BHP)']];
+const fISO=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const pISO=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const reg=f=>E[f]||{ert:0,dig:0,pap:0,bre:0};
+function palotes(n){
+  const L=['<line x1="3" y1="3" x2="3" y2="17"/>','<line x1="3" y1="17" x2="17" y2="17"/>','<line x1="17" y1="17" x2="17" y2="3"/>','<line x1="17" y1="3" x2="3" y2="3"/>','<line x1="3" y1="3" x2="17" y2="17"/>'];
+  let s='';
+  for(let k=n;k>0;k-=5)s+='<svg viewBox="0 0 20 20" aria-hidden="true">'+L.slice(0,Math.min(5,k)).join('')+'</svg>';
+  return s;
+}
+function bloque(f){
+  // bloques de 7 días desde el 15-12-2026 (turno 7x7)
+  const base=new Date(2026,11,15), d=pISO(f);
+  const k=Math.floor(Math.round((d-base)/864e5)/7);
+  const ini=new Date(base);ini.setDate(base.getDate()+k*7);
+  return Array.from({length:7},(_,i)=>{const x=new Date(ini);x.setDate(ini.getDate()+i);return fISO(x)});
+}
+const corto=f=>{const d=pISO(f);return DIAS[d.getDay()].slice(0,3)+' '+d.getDate()+'/'+(d.getMonth()+1)};
+function textoSemana(dias){
+  const t={ert:0,dig:0,pap:0,bre:0};
+  const filas=dias.map(f=>{const r=reg(f);CAMPOS.forEach(([c])=>t[c]+=r[c]);return corto(f)+'\tERT '+r.ert+'\tDigital '+r.dig+'\tPapel '+r.pap+'\tBrechas '+r.bre});
+  return 'Control ERT '+corto(dias[0])+' al '+corto(dias[6])+'\n'+filas.join('\n')+'\nTotal\tERT '+t.ert+'\tDigital '+t.dig+'\tPapel '+t.pap+'\tBrechas '+t.bre;
+}
+function pintarERT(){
+  const r=reg(fERT), dias=bloque(fERT), esHoy=fERT===hoyISO();
+  let h='<h2>Control de ERT <small>· '+(esHoy?'hoy':esc(corto(fERT)))+'</small></h2>';
+  h+='<div class="dsel"><input type="date" id="ert-fecha" value="'+fERT+'" aria-label="Fecha del registro">'+(esHoy?'':'<button class="btn" id="ert-hoy">Volver a hoy</button>')+'</div>';
+  h+='<div class="card" style="margin-top:10px">'+CAMPOS.map(([c,t,d])=>'<div class="cnt"><div class="lb"><b>'+t+'</b><span>'+d+'</span><div class="tal">'+palotes(r[c])+'</div></div><button class="pm" data-ec="'+c+'" data-ed="-1" aria-label="Restar en '+t+'">−</button><span class="n">'+r[c]+'</span><button class="pm mas" data-ec="'+c+'" data-ed="1" aria-label="Sumar en '+t+'">+</button></div>').join('')+'</div>';
+  if(r.ert&&r.bre<r.ert)h+='<p class="aviso">Faltan '+(r.ert-r.bre)+(r.ert-r.bre===1?' brecha':' brechas')+': BHP pide mínimo una brecha por cada evaluación ERT.</p>';
+  else if(r.ert)h+='<p class="okmsg">Brechas al día: '+r.bre+' para '+r.ert+' ERT.</p>';
+  if(r.ert&&r.dig+r.pap!==r.ert)h+='<p class="note" style="padding:8px 4px 0;margin:0;color:var(--soft);font-size:13px">Digital más papel suman '+(r.dig+r.pap)+' y las ERT son '+r.ert+'.</p>';
+  const t={ert:0,dig:0,pap:0,bre:0};
+  h+='<h2>Bloque de 7 días <small>· '+esc(corto(dias[0]))+' al '+esc(corto(dias[6]))+'</small></h2><div class="card"><div class="wkbar"><button class="btn" id="ert-ant">← Anterior</button><button class="btn" id="ert-sig">Siguiente →</button></div><table class="wk"><thead><tr><th>Día</th><th>ERT</th><th>Digital</th><th>Papel</th><th>Brechas</th></tr></thead><tbody>'+
+   dias.map(f=>{const x=reg(f);CAMPOS.forEach(([c])=>t[c]+=x[c]);return '<tr class="'+(f===fERT?'hoy ':'')+(x.ert&&x.bre<x.ert?'falta':'')+'"><td>'+esc(corto(f))+'</td><td>'+x.ert+'</td><td>'+x.dig+'</td><td>'+x.pap+'</td><td>'+x.bre+'</td></tr>'}).join('')+
+   '</tbody><tfoot><tr><td>Total</td><td>'+t.ert+'</td><td>'+t.dig+'</td><td>'+t.pap+'</td><td>'+t.bre+'</td></tr></tfoot></table>'+
+   '<div class="row"><button class="btn main" id="ert-copiar">Copiar resumen</button><span class="note" id="ert-cmsg" style="color:var(--soft);font-size:13px"></span></div></div>';
+  h+='<p style="padding:8px 4px 0;margin:0;color:var(--soft);font-size:13px">Los bloques de 7 días parten el 15 de diciembre, como tu turno 7x7. Los registros se guardan solo en este teléfono y no se borran al cambiar de día. Toca una fila para editar ese día.</p>';
+  $('v-ert').innerHTML=h;
+  [...document.querySelectorAll('.wk tbody tr')].forEach((tr,i)=>{tr.style.cursor='pointer';tr.onclick=()=>{fERT=dias[i];pintarERT()}});
+}
+
+function todo(){pintarHoy();pintarFurgon();pintarERT();pintarRef();avance()}
 
 $('fecha').textContent='Ropería Pampa Lina · '+DIAS[dia]+' '+ahora.getDate()+'/'+(ahora.getMonth()+1)+' · '+W;
 
@@ -236,11 +303,16 @@ document.addEventListener('change',e=>{
   const x=e.target;
   if(x.dataset.id){st.done[x.dataset.id]=x.checked;x.closest('.item').classList.toggle('done',x.checked);avance();guardar()}
   else if(x.dataset.ev){const s=st.steps[x.dataset.ev]=st.steps[x.dataset.ev]||{};s[x.dataset.i]=x.checked;guardar();pintarFurgon()}
+  else if(x.id==='ert-fecha'){if(x.value){fERT=x.value;pintarERT()}}
   else if(x.id==='ultimo'){st.ultimo=x.checked;guardar();pintarHoy();avance()}
 });
 document.addEventListener('click',e=>{
   const x=e.target;
   if(x.dataset.reg){const id=x.dataset.reg;st.counts[id]=(st.counts[id]||0)+1;st.steps[id]={};guardar();pintarFurgon()}
+  else if(x.dataset.ec){const c=x.dataset.ec,r=Object.assign({},reg(fERT));r[c]=Math.max(0,r[c]+(+x.dataset.ed));E[fERT]=r;guardarE();pintarERT()}
+  else if(x.id==='ert-hoy'){fERT=hoyISO();pintarERT()}
+  else if(x.id==='ert-ant'||x.id==='ert-sig'){const d=pISO(fERT);d.setDate(d.getDate()+(x.id==='ert-ant'?-7:7));fERT=fISO(d);pintarERT()}
+  else if(x.id==='ert-copiar'){const s=textoSemana(bloque(fERT));const no=()=>{$('ert-cmsg').textContent='No se pudo copiar en este navegador.'};try{navigator.clipboard.writeText(s).then(()=>{$('ert-cmsg').textContent='Copiado.'}).catch(no)}catch(err){no()}}
   else if(x.id==='add'){$('nerr').hidden=true;$('dadd').hidden=false;$('ntxt').focus()}
   else if(x.id==='ncan'){cerrarAdd()}
   else if(x.dataset.del){borrar=x.dataset.del;$('ddel').hidden=false;$('ddel-no').focus()}
@@ -269,7 +341,7 @@ $('fadd').addEventListener('submit',e=>{
   const el=$('c-'+id);if(el)el.closest('.item').scrollIntoView({block:'center'});
 });
 
-const tabs=['hoy','furgon','ref'];
+const tabs=['hoy','furgon','ert','ref'];
 function ver(v){vista=v;tabs.forEach(t=>{$('t-'+t).setAttribute('aria-selected',t===v);$('v-'+t).hidden=t!==v});window.scrollTo(0,0)}
 tabs.forEach(t=>$('t-'+t).onclick=()=>ver(t));
 
